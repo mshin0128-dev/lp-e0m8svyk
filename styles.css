@@ -907,20 +907,41 @@ html[data-theme="dark"] .w-meaning { border-left-color: rgba(255,255,255,0.30); 
   :is(#listRangeRail, #rsSetRail):focus-within .chip-rail-nav.show { opacity: .92; pointer-events: auto; }
 }
 
-/* ================= v2026.12.11b: 赤シートタブ上部の全体進捗サマリー ================= */
-.rs-progress { padding: 12px 14px; }
+/* ================= v2026.12.11c: 赤シートタブ上部の全体進捗（1本の3層バー：濃い色=覚えた / 灰色=取り組んだ / 空欄=まだ） ================= */
+.rs-progress {
+  padding: 11px 14px 12px;
+  --rs-tried: #BDB6CE;            /* ライト: 灰色（取り組んだ） */
+  --rs-track: #F3F1F8;            /* ライト: 空欄（まだ） */
+  --rs-track-line: #CFC7E2;
+  --rs-learned-a: var(--grad-a);  /* 濃い色（覚えた）= 既存の進捗バーと同じアクセント */
+  --rs-learned-b: var(--grad-b);
+}
+html[data-theme="dark"] .rs-progress {
+  --rs-tried: #7A7291;
+  --rs-track: #15121D;
+  --rs-track-line: #4A4262;
+  --rs-learned-a: #7C5CFF;
+  --rs-learned-b: #A58CFF;
+}
 .rs-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .rs-progress-title { font-size: 13px; font-weight: 700; color: var(--text); }
 .rs-progress-total { font-size: 11px; color: var(--sub); white-space: nowrap; }
-.rs-progress-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.rs-progress-item { background: var(--learned-bg); border-radius: 12px; padding: 8px 10px 9px; min-width: 0; }
-.rs-progress-item .lbl { font-size: 11px; color: var(--sub); white-space: nowrap; }
-.rs-progress-item .num { font-size: 20px; font-weight: 800; color: var(--accent); line-height: 1.25; white-space: nowrap; }
-.rs-progress-item.learned .num { color: var(--good); }
-.rs-progress-item .num small { font-size: 11px; font-weight: 700; color: var(--sub); margin-left: 2px; }
-.rs-progress-item .pct { font-size: 11px; font-weight: 700; color: var(--sub); margin-left: 6px; }
-.rs-progress-item .bar-track { height: 6px; margin-top: 5px; }
+.rs-lbar {
+  position: relative; width: 100%; height: 12px; border-radius: 8px; overflow: hidden;
+  background: var(--rs-track); box-shadow: inset 0 0 0 1.5px var(--rs-track-line);
+}
+.rs-lbar-tried, .rs-lbar-learned { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 0 8px 8px 0; transition: width .45s var(--ease-out); }
+.rs-lbar-tried { background: var(--rs-tried); }
+.rs-lbar-learned { background: linear-gradient(90deg, var(--rs-learned-a), var(--rs-learned-b)); }
+.rs-lgd { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 12px; margin-top: 8px; font-size: 12px; color: var(--sub); line-height: 1.4; }
+.rs-lgd span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rs-lgd b { color: var(--text); font-weight: 800; }
+.rs-lgd .pct { font-size: 11px; font-weight: 700; margin-left: 1px; }
+.rs-lgd .lg-learned .pct { color: var(--accent); }
+.rs-lgd i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--rs-track); box-shadow: inset 0 0 0 1.5px var(--rs-track-line); }
+.rs-lgd i.a { background: var(--rs-tried); box-shadow: none; }
+.rs-lgd i.c { background: linear-gradient(135deg, var(--rs-learned-a), var(--rs-learned-b)); box-shadow: none; }
 @media (max-width: 350px) {
-  .rs-progress-item .num { font-size: 18px; }
-  .rs-progress-item .pct { margin-left: 4px; }
+  .rs-progress { padding: 10px 12px 11px; }
+  .rs-lgd { gap: 3px 8px; font-size: 11px; }
 }

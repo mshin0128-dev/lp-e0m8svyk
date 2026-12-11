@@ -2950,15 +2950,20 @@
     var card = $("rsProgressCard");
     if (!card) return;
     var c = rsProgressCounts(), tp = rsProgressPct(c.tried, c.total), lp = rsProgressPct(c.learned, c.total);
-    function item(cls, label, n, pct) {
-      return '<div class="rs-progress-item ' + cls + '">' +
-        '<div class="lbl">' + label + '</div>' +
-        '<div class="num">' + fmtNum(n) + '<small>/ ' + fmtNum(c.total) + '語</small><span class="pct">' + pct + '%</span></div>' +
-        '<div class="bar-track" role="progressbar" aria-label="' + label + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><div class="bar-fill' + (cls === "learned" ? " acc" : "") + '" style="width:' + pct + '%"></div></div>' +
-        '</div>';
-    }
+    var T = c.total || 0;
+    var triedW = T ? c.tried / T * 100 : 0, learnedW = T ? Math.min(c.learned, c.tried) / T * 100 : 0;
+    var rest = Math.max(0, c.total - c.tried);
+    var label = '全' + fmtNum(c.total) + '語のうち、取り組んだ ' + fmtNum(c.tried) + '語（' + tp + '%）、覚えた ' + fmtNum(c.learned) + '語（' + lp + '%）、残り ' + fmtNum(rest) + '語';
     card.innerHTML = '<div class="rs-progress-head"><span class="rs-progress-title">全体の進み具合</span><span class="rs-progress-total">全' + fmtNum(c.total) + '語</span></div>' +
-      '<div class="rs-progress-grid">' + item("tried", "取り組んだ語", c.tried, tp) + item("learned", "覚えた語", c.learned, lp) + '</div>';
+      '<div class="rs-lbar" role="img" aria-label="' + label + '" data-tried="' + c.tried + '" data-learned="' + c.learned + '">' +
+        '<div class="rs-lbar-tried" style="width:' + triedW + '%' + (c.tried > 0 ? ';min-width:' + (c.learned > 0 && c.tried > c.learned ? 10 : 6) + 'px' : '') + '"></div>' +
+        '<div class="rs-lbar-learned" style="width:' + learnedW + '%' + (c.learned > 0 ? ';min-width:' + (c.tried > c.learned ? 5 : 6) + 'px' : '') + '"></div>' +
+      '</div>' +
+      '<div class="rs-lgd">' +
+        '<span class="lg-learned"><i class="c"></i>覚えた <b>' + fmtNum(c.learned) + '</b>語<span class="pct">' + lp + '%</span></span>' +
+        '<span class="lg-tried"><i class="a"></i>取り組んだ <b>' + fmtNum(c.tried) + '</b>語<span class="pct">' + tp + '%</span></span>' +
+        '<span class="lg-rest"><i></i>残り <b>' + fmtNum(rest) + '</b>語</span>' +
+      '</div>';
   }
 
   if ($("rsOpenBtn")) $("rsOpenBtn").addEventListener("click", function () {

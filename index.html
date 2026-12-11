@@ -55,14 +55,15 @@
         <button type="button" class="btn primary block review-btn" id="reviewBtn">今日の復習<span id="reviewCount"></span></button>
       </div>
       <h2 class="view-title">単語一覧</h2>
-      <div class="chip-row" id="listRangeChips"></div>
-      <button type="button" class="btn block rs-open-btn" id="rsOpenBtn">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3.5" y="5" width="17" height="14" rx="2.4"></rect>
-          <line x1="3.5" y1="12" x2="20.5" y2="12"></line>
-        </svg>
-        <span></span>
-      </button>
+      <div class="chip-rail" id="listRangeRail">
+        <div class="chip-row" id="listRangeChips"></div>
+        <button type="button" class="chip-rail-nav prev" id="listRangePrev" aria-label="前のセットへ" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+        <button type="button" class="chip-rail-nav next" id="listRangeNext" aria-label="次のセットへ" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+      </div>
     </div>
     <div class="wide-main">
       <div class="search-wrap">
@@ -75,7 +76,16 @@
   <section class="view" id="view-redsheet">
     <div class="wide-col wide-col-a">
       <h2 class="view-title">赤シート</h2>
-      <div class="chip-row" id="rsSetChips"></div>
+      <div class="card mb rs-progress" id="rsProgressCard" aria-live="polite"></div>
+      <div class="chip-rail" id="rsSetRail">
+        <div class="chip-row" id="rsSetChips"></div>
+        <button type="button" class="chip-rail-nav prev" id="rsSetPrev" aria-label="前のセットへ" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+        <button type="button" class="chip-rail-nav next" id="rsSetNext" aria-label="次のセットへ" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+      </div>
       <div class="card mb" id="rsNowCard"></div>
       <h2 class="view-title sub">周回の記録</h2>
       <div class="card mb" id="rsHistoryCard"></div>
@@ -254,7 +264,7 @@
         <p class="st-desc" id="openaiKeyStatus" style="margin-top:8px;">未設定です（なくても動作します）</p>
       </div>
     </div>
-    <p class="footer-note">データ出典：LEAP 全2300語（小川【英語】作成・セット1〜23）<br>v2026.12.11a</p>
+    <p class="footer-note">データ出典：LEAP 全2300語（小川【英語】作成・セット1〜23）<br>v2026.12.11b</p>
   </section>
 </div>
 

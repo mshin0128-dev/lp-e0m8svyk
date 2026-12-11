@@ -548,6 +548,7 @@
     if (p) p.innerHTML = studyStatsHtml();
     var cnt = $("reviewCount");
     if (cnt) cnt.textContent = "（" + reviewNos().length + "語）";
+    renderRsProgressCard();
   }
   function rewriteLastHistoryMark(no, mark) {
     var h = getHistory(no);
@@ -990,7 +991,7 @@
       b.classList.toggle("active", name === "settings" ? t === lastMainTab : t === name);
     });
     $("settingsBtn").setAttribute("aria-pressed", name === "settings" ? "true" : "false");
-    if (name === "list") { renderStudyStats(); renderList(opened ? "open" : undefined); }
+    if (name === "list") { renderStudyStats(); if (!booted) RAILS.listRangeChips.pending = "auto"; renderList(opened ? "open" : undefined); }
     if (name === "test") {
       if (state.test.phase === "inputTest") {
         updateTestPhaseVisibility();
@@ -999,7 +1000,7 @@
         renderTestSetup(opened);
       }
     }
-    if (name === "redsheet") renderRedsheetTab(opened);
+    if (name === "redsheet") { rsRailOpened = opened; renderRedsheetTab(opened); }
     if (name === "progress") renderProgress();
     if (name === "settings") { refreshOpenaiKeyUI(); $("goalInput").value = dailyGoal(); }
     window.scrollTo(0, 0);
@@ -1025,6 +1026,8 @@
   // ---------- 一覧 ----------
   function renderRangeChips(wrapId, current, onPick, animate) {
     var wrap = $(wrapId);
+    var isRail = RAIL_IDS.indexOf(wrapId) !== -1;
+    var keepLeft = isRail ? wrap.scrollLeft : 0; // v2026.12.11b: 横レールの位置を保つ
     wrap.innerHTML = "";
     RANGES.forEach(function (r, idx) {
       var chip = document.createElement("button");
@@ -1032,19 +1035,122 @@
       chip.className = "chip" + (current === r ? " active" : "") + (animate ? " stagger-in" : "");
       if (animate) chip.style.setProperty("--i", idx);
       chip.innerHTML = rangeChipInner(r, "未チェック" + rangeRemaining(r) + "語");
-      chip.addEventListener("click", function () { onPick(r); });
+      chip.addEventListener("click", function () { if (railDragged) return; onPick(r); });
       wrap.appendChild(chip);
     });
+    if (isRail) {
+      wrap.scrollLeft = keepLeft;
+      updateRailFade(wrapId);
+    }
   }
   function renderListChips(animate) {
     renderRangeChips("listRangeChips", state.list.range, function (r) { state.list.range = r; renderList("pick"); }, animate);
   }
+
+  // ---------- v2026.12.11b: セット選択レール（一覧・赤シート共通：横1列・3つ表示） ----------
+  var RAILS = {
+    listRangeChips: { prev: "listRangePrev", next: "listRangeNext", tab: "list", pending: null },
+    rsSetChips: { prev: "rsSetPrev", next: "rsSetNext", tab: "redsheet", pending: null }
+  };
+  var RAIL_IDS = ["listRangeChips", "rsSetChips"];
+  var railDragged = false;
+  function reduceMotion() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+  function updateRailFade(id) {
+    var rail = $(id), cfg = RAILS[id];
+    if (!rail || !cfg) return;
+    var max = rail.scrollWidth - rail.clientWidth;
+    var left = rail.scrollLeft > 2, right = rail.scrollLeft < max - 2;
+    rail.classList.toggle("can-left", left);
+    rail.classList.toggle("can-right", right);
+    var prev = $(cfg.prev), next = $(cfg.next);
+    if (prev) prev.classList.toggle("show", left);
+    if (next) next.classList.toggle("show", right);
+  }
+  // 選択中のチップをレールの中央寄りへ（レールだけ動かし、ページは縦に動かさない）
+  function centerRailChip(id, smooth) {
+    var rail = $(id), cfg = RAILS[id];
+    if (!rail || !cfg) return;
+    if (!rail.clientWidth) { cfg.pending = smooth ? "smooth" : "auto"; return; } // 非表示中は表示された時に合わせる
+    cfg.pending = null;
+    var chip = rail.querySelector(".chip.active");
+    if (!chip) { updateRailFade(id); return; }
+    var max = Math.max(0, rail.scrollWidth - rail.clientWidth);
+    var target = rail.scrollLeft + (chip.getBoundingClientRect().left - rail.getBoundingClientRect().left) - (rail.clientWidth - chip.offsetWidth) / 2;
+    target = Math.max(0, Math.min(max, Math.round(target)));
+    var behavior = smooth && !reduceMotion() ? "smooth" : "auto";
+    if (Math.abs(rail.scrollLeft - target) < 1) { updateRailFade(id); return; }
+    if (rail.scrollTo) rail.scrollTo({ left: target, behavior: behavior }); else rail.scrollLeft = target;
+    updateRailFade(id);
+  }
+  function setupRail(id) {
+    var rail = $(id), cfg = RAILS[id];
+    if (!rail || !cfg) return;
+    rail.addEventListener("scroll", function () { updateRailFade(id); }, { passive: true });
+    window.addEventListener("resize", function () { if (state.tab === cfg.tab) centerRailChip(id, false); });
+    function step(dir) {
+      var chip = rail.querySelector(".chip");
+      var w = chip ? chip.offsetWidth + 8 : rail.clientWidth / 3;
+      var left = Math.max(0, Math.min(rail.scrollWidth - rail.clientWidth, rail.scrollLeft + dir * w * 3));
+      if (rail.scrollTo) rail.scrollTo({ left: left, behavior: reduceMotion() ? "auto" : "smooth" }); else rail.scrollLeft = left;
+    }
+    var prev = $(cfg.prev), next = $(cfg.next);
+    if (prev) prev.addEventListener("click", function () { step(-1); });
+    if (next) next.addEventListener("click", function () { step(1); });
+    // Mac幅: マウスドラッグで横に動かす（スマホのタッチはネイティブのスワイプに任せる）
+    var drag = null;
+    rail.addEventListener("pointerdown", function (e) {
+      railDragged = false;
+      if (e.pointerType !== "mouse" || e.button !== 0 || window.innerWidth < 900) return;
+      drag = { x: e.clientX, left: rail.scrollLeft, moved: false, id: e.pointerId };
+    });
+    rail.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      var dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) > 5) {
+        drag.moved = true;
+        rail.classList.add("is-dragging");
+        try { rail.setPointerCapture(drag.id); } catch (err) {}
+      }
+      if (drag.moved) { rail.scrollLeft = drag.left - dx; e.preventDefault(); }
+    });
+    function endDrag() {
+      if (!drag) return;
+      if (drag.moved) {
+        railDragged = true;
+        setTimeout(function () { railDragged = false; }, 0);
+        rail.classList.remove("is-dragging");
+      }
+      drag = null;
+    }
+    rail.addEventListener("pointerup", endDrag);
+    rail.addEventListener("pointercancel", endDrag);
+    rail.addEventListener("dragstart", function (e) { e.preventDefault(); });
+    // トラックパッドの縦ホイールしか無いマウスでも横に動かせるように（横方向の入力はそのまま）
+    rail.addEventListener("wheel", function (e) {
+      if (window.innerWidth < 900) return;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        var max = rail.scrollWidth - rail.clientWidth;
+        var nextLeft = rail.scrollLeft + e.deltaY;
+        if ((e.deltaY > 0 && rail.scrollLeft < max - 1) || (e.deltaY < 0 && rail.scrollLeft > 1)) {
+          rail.scrollLeft = nextLeft;
+          e.preventDefault();
+        }
+      }
+    }, { passive: false });
+  }
+  RAIL_IDS.forEach(setupRail);
 
   // mode: "open"=画面を開いた時（チップも行もスタッガー） / "pick"=セット切替（行だけ） / 未指定=アニメなし
   function renderList(mode) {
     updateRsOpenBtn();
     var animate = mode === "open" || mode === "pick";
     renderListChips(mode === "open");
+    // v2026.12.11b: セットを選んだ時は滑らかに中央寄りへ、画面を開いた時は選択中が見える位置へ
+    if (mode === "pick") centerRailChip("listRangeChips", true);
+    else if (mode === "open" || RAILS.listRangeChips.pending) { centerRailChip("listRangeChips", RAILS.listRangeChips.pending === "smooth"); }
+    else updateRailFade("listRangeChips");
     var ul = $("listWords");
     var q = state.list.query.trim().toLowerCase();
     var words = wordsInRange(state.list.range).filter(function (w) {
@@ -2789,6 +2895,9 @@
     });
   }
 
+  var rsRailOpened = false;
+  var rsRailFirst = true;
+  var rsRailPicked = false;
   function renderRedsheetTab(animate) {
     if (!state.rsTab.range || RANGES.indexOf(state.rsTab.range) === -1) {
       state.rsTab.range = (rsRounds.lastRange && RANGES.indexOf(rsRounds.lastRange) !== -1) ? rsRounds.lastRange : RANGES[0];
@@ -2800,15 +2909,59 @@
       state.rsTab.weakExpanded = false;
       rsRounds.lastRange = picked;
       rsFlushSave();
+      rsRailPicked = true;
       renderRedsheetTab();
     }, !!animate);
+    // v2026.12.11b: 選んだセットは滑らかに中央寄りへ、タブを開いた時は選択中が見える位置へ
+    if (rsRailPicked) { rsRailPicked = false; centerRailChip("rsSetChips", true); }
+    else if (!animate && rsRailOpened) centerRailChip("rsSetChips", true);
+    else if (animate || rsRailFirst || RAILS.rsSetChips.pending) centerRailChip("rsSetChips", false);
+    else updateRailFade("rsSetChips");
+    if ($("rsSetChips").clientWidth) { rsRailOpened = false; rsRailFirst = false; }
+    renderRsProgressCard();
     renderRsNowCard(r);
     renderRsHistoryCard(r);
     renderRsWeakCard(r);
     renderRsAiCards();
   }
 
-  $("rsOpenBtn").addEventListener("click", function () {
+  // ---------- v2026.12.11b: 赤シートタブ上部の全体進捗サマリー ----------
+  // 取り組んだ語 = 1回以上学習した語（赤シートでめくった seen / テストで採点した history / 覚えた learned / 学習日の記録 days のどれかにある語）
+  // 覚えた語 = 今チェックが付いている語（一覧・赤シート・テスト共通の learned）
+  function rsProgressCounts() {
+    var tried = {}, learned = 0;
+    function mark(no) { no = +no; if (wordByNo[no]) tried[no] = true; }
+    var seen = progress.seen || {}, days = progress.days || {};
+    Object.keys(seen).forEach(function (k) { if (Array.isArray(seen[k])) seen[k].forEach(mark); });
+    Object.keys(days).forEach(function (k) { if (Array.isArray(days[k])) days[k].forEach(mark); });
+    ALL_WORDS.forEach(function (w) {
+      if (progress.learned[w.no]) { learned++; tried[w.no] = true; }
+      if (getHistory(w.no)) tried[w.no] = true;
+    });
+    return { total: ALL_WORDS.length, tried: Object.keys(tried).length, learned: learned };
+  }
+  function rsProgressPct(n, total) {
+    if (!total || !n) return 0;
+    var p = n / total * 100;
+    return p < 1 ? Math.round(p * 10) / 10 : Math.round(p);
+  }
+  function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function renderRsProgressCard() {
+    var card = $("rsProgressCard");
+    if (!card) return;
+    var c = rsProgressCounts(), tp = rsProgressPct(c.tried, c.total), lp = rsProgressPct(c.learned, c.total);
+    function item(cls, label, n, pct) {
+      return '<div class="rs-progress-item ' + cls + '">' +
+        '<div class="lbl">' + label + '</div>' +
+        '<div class="num">' + fmtNum(n) + '<small>/ ' + fmtNum(c.total) + '語</small><span class="pct">' + pct + '%</span></div>' +
+        '<div class="bar-track" role="progressbar" aria-label="' + label + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><div class="bar-fill' + (cls === "learned" ? " acc" : "") + '" style="width:' + pct + '%"></div></div>' +
+        '</div>';
+    }
+    card.innerHTML = '<div class="rs-progress-head"><span class="rs-progress-title">全体の進み具合</span><span class="rs-progress-total">全' + fmtNum(c.total) + '語</span></div>' +
+      '<div class="rs-progress-grid">' + item("tried", "取り組んだ語", c.tried, tp) + item("learned", "覚えた語", c.learned, lp) + '</div>';
+  }
+
+  if ($("rsOpenBtn")) $("rsOpenBtn").addEventListener("click", function () {
     var r = state.list.range;
     if (RANGES.indexOf(r) === -1) r = RANGES[0];
     state.rsTab.range = r;
@@ -3086,6 +3239,7 @@
     var no = +row.getAttribute("data-no");
     noteStudied(no);
     markSeenToday(no);
+    renderRsProgressCard();
     cur.idx++;
     row.classList.add("revealed");
     rsScheduleSave();

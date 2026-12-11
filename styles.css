@@ -830,3 +830,97 @@ html[data-theme="dark"] .w-meaning { border-left-color: rgba(255,255,255,0.30); 
   .row-actions .speak-btn, .row-actions .star-btn { width: 34px; }
   .w-meaning { padding-left: 8px; font-size: 13px; }
 }
+
+/* ================= v2026.12.11b: 単語一覧のセット選択を横1列・3つ表示の横スライドレールに ================= */
+:is(#listRangeRail, #rsSetRail) {
+  --rail-peek: 28px;
+  --rail-gap: 8px;
+  --rail-fade: 26px;
+  position: relative;
+  margin-bottom: 12px;
+  width: 100%;
+}
+:is(#listRangeChips, #rsSetChips) {
+  display: flex;
+  flex-wrap: nowrap;
+  grid-template-columns: none;
+  gap: var(--rail-gap);
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 0;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  margin-bottom: 0;
+  padding: 2px 0 4px;
+  width: 100%;
+  --fade-l: 0px;
+  --fade-r: var(--rail-fade);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+  transition: --fade-l .25s ease, --fade-r .25s ease;
+}
+:is(#listRangeChips, #rsSetChips)::-webkit-scrollbar { display: none; width: 0; height: 0; }
+:is(#listRangeChips, #rsSetChips).can-left { --fade-l: var(--rail-fade); }
+:is(#listRangeChips, #rsSetChips):not(.can-right) { --fade-r: 0px; }
+:is(#listRangeChips, #rsSetChips) .chip {
+  flex: 0 0 calc((100% - 2 * var(--rail-gap) - var(--rail-peek)) / 3);
+  width: calc((100% - 2 * var(--rail-gap) - var(--rail-peek)) / 3);
+  scroll-snap-align: start;
+  padding: 8px 3px;
+  white-space: nowrap;
+  -webkit-user-select: none; user-select: none;
+}
+:is(#listRangeChips, #rsSetChips) .chip b,
+:is(#listRangeChips, #rsSetChips) .chip span.rest { white-space: nowrap; max-width: 100%; }
+@media (max-width: 350px) {
+  :is(#listRangeRail, #rsSetRail) { --rail-peek: 22px; --rail-gap: 6px; --rail-fade: 20px; }
+  :is(#listRangeChips, #rsSetChips) .chip b { font-size: 13px; }
+  :is(#listRangeChips, #rsSetChips) .chip span.rest { font-size: 10px; }
+}
+.chip-rail-nav { display: none; }
+
+@media (min-width: 900px) {
+  :is(#listRangeRail, #rsSetRail) { --rail-peek: 28px; }
+  :is(#listRangeChips, #rsSetChips) { cursor: grab; }
+  :is(#listRangeChips, #rsSetChips).is-dragging { cursor: grabbing; scroll-snap-type: none; }
+  :is(#listRangeChips, #rsSetChips).is-dragging .chip { pointer-events: none; }
+  .chip-rail-nav {
+    display: flex; align-items: center; justify-content: center;
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 30px; height: 30px; padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--card); color: var(--text);
+    box-shadow: var(--shadow);
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s ease;
+    z-index: 2;
+  }
+  .chip-rail-nav svg { width: 16px; height: 16px; }
+  .chip-rail-nav.prev { left: -12px; }
+  .chip-rail-nav.next { right: -12px; }
+  :is(#listRangeRail, #rsSetRail):hover .chip-rail-nav.show,
+  :is(#listRangeRail, #rsSetRail):focus-within .chip-rail-nav.show { opacity: .92; pointer-events: auto; }
+}
+
+/* ================= v2026.12.11b: 赤シートタブ上部の全体進捗サマリー ================= */
+.rs-progress { padding: 12px 14px; }
+.rs-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.rs-progress-title { font-size: 13px; font-weight: 700; color: var(--text); }
+.rs-progress-total { font-size: 11px; color: var(--sub); white-space: nowrap; }
+.rs-progress-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rs-progress-item { background: var(--learned-bg); border-radius: 12px; padding: 8px 10px 9px; min-width: 0; }
+.rs-progress-item .lbl { font-size: 11px; color: var(--sub); white-space: nowrap; }
+.rs-progress-item .num { font-size: 20px; font-weight: 800; color: var(--accent); line-height: 1.25; white-space: nowrap; }
+.rs-progress-item.learned .num { color: var(--good); }
+.rs-progress-item .num small { font-size: 11px; font-weight: 700; color: var(--sub); margin-left: 2px; }
+.rs-progress-item .pct { font-size: 11px; font-weight: 700; color: var(--sub); margin-left: 6px; }
+.rs-progress-item .bar-track { height: 6px; margin-top: 5px; }
+@media (max-width: 350px) {
+  .rs-progress-item .num { font-size: 18px; }
+  .rs-progress-item .pct { margin-left: 4px; }
+}
